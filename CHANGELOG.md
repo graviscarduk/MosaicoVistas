@@ -18,9 +18,17 @@ projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   dez câmeras publicadas pela concessionária, incluindo km, cidade mais próxima
   e coordenadas. O stream é tocado direto pelo navegador (o CloudFront libera
   CORS e não exige `Referer`), sem passar pelo servidor local.
+- **Califórnia**: quatro distritos novos da Caltrans — Sacramento (D3), São
+  Francisco (D4), San Diego (D11) e Orange County (D12) —, todos em **vídeo HLS**
+  com foto de reserva, no mesmo formato de Los Angeles. Com o D7, o app cobre
+  cinco distritos.
+- **Londres (TfL)**: cerca de 830 câmeras do programa JamCams, em foto com
+  `ETag`. A TfL publica uma imagem nova a cada ~3 minutos.
 
 ### Alterado
 
+- `caltrans-d7.mjs` virou a fábrica `caltrans.mjs`: cada distrito é uma entrada
+  própria no seletor, com centro e raio adequados à região.
 - Nomes de câmeras preservam siglas de 2 a 4 letras (`KM 230 - São Paulo, SP` em
   vez de `Km 230 - São Paulo, Sp`).
 - Salvador abre com raio de 15 km, suficiente para as oito câmeras; a Via Dutra
@@ -34,6 +42,10 @@ projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   (OpenStreetMap/Overpass) e fica fixa no provider.
 - A CCR RioSP entrega as coordenadas nos próprios fragmentos de conteúdo da
   página, então não há tabela fixa: a lista é relida a cada 10 minutos.
+- A TfL também publica um clipe `.mp4` curto por câmera, mas ele não é
+  transmissão contínua; por isso Londres entra como foto.
+- As demais concessões da Motiva (ViaOeste, AutoBAn, SPVias, ViaSul, MSVia) não
+  têm página pública de câmeras — só a RioSP.
 
 ## [1.1.0] - 2026-11-13
 

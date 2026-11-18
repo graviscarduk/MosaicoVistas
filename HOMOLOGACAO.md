@@ -44,11 +44,15 @@ Duplo clique em **`Mosaico Vistas (Homolog).vbs`**.
 
 ## Em teste nesta rodada
 
-- Seletor de cidade (Rio, São Paulo, Madrid, Los Angeles, Salvador e Via Dutra).
+- Seletor de cidade (Rio, São Paulo, Madrid, Londres, Salvador, Via Dutra e cinco
+  distritos da Califórnia).
 - Camada `app/providers/`: cada cidade informa lista e modo de exibição.
 - Mosaico com tiles de vídeo (WHEP e HLS) **e** de foto (com atualização automática).
-- Los Angeles: vídeo H.264 por câmera, com foto de reserva quando o stream cai.
+- Califórnia: vídeo H.264 por câmera em Sacramento, São Francisco, Los Angeles,
+  San Diego e Orange County, com foto de reserva quando o stream cai.
 - Madrid: foto conferida a cada ~25 s; o servidor só baixa de novo quando muda.
+- **Londres (TfL)**: cerca de 830 câmeras em foto, conferida a cada ~1 min (a
+  fonte publica uma imagem nova a cada ~3 min).
 - **Salvador (Transalvador)**: oito câmeras em foto, com miniatura atualizada a
   cada 30 s. O vídeo do portal exige sessão com Cloudflare Turnstile, por isso
   não é usado.
@@ -63,17 +67,19 @@ Como testar:
 2. Troque a cidade no seletor e confira a lista e o raio.
 3. Selecione câmeras e abra o mosaico.
 4. Em São Paulo, a foto troca de quadro a cada ~1,5 s. Em Madrid, o app confere
-   a foto a cada ~25 s e a troca quando a fonte publica uma nova. Em Los Angeles,
+   a foto a cada ~25 s e a troca quando a fonte publica uma nova. Na Califórnia,
    o tile mostra `vídeo` quando o stream está no ar e `foto` quando caiu (a foto
    é conferida a cada 30 s).
-5. Em Salvador, o tile mostra `foto · 30 s` e a imagem se renova a cada meio
+5. Em Londres, o tile mostra `foto · 1 min`; a imagem só é baixada de novo quando
+   a TfL publica outra.
+6. Em Salvador, o tile mostra `foto · 30 s` e a imagem se renova a cada meio
    minuto. Em Salvador o raio padrão é 15 km (as oito câmeras aparecem no raio).
-6. Na Via Dutra, o mosaico abre na Grande São Paulo (raio de 25 km, câmeras dos
+7. Na Via Dutra, o mosaico abre na Grande São Paulo (raio de 25 km, câmeras dos
    km 210, 225 e 230). Para ver o corredor inteiro, aumente o raio até 320 km.
 
 Observação: o vídeo do Rio depende de H.265 no navegador. No navegador
 interno do OpenCode o ICE pode não fechar (sem UDP); valide o vídeo do Rio no
-Chrome/Edge do Windows. O vídeo de Los Angeles e da Via Dutra é H.264 e funciona
+Chrome/Edge do Windows. O vídeo da Califórnia e da Via Dutra é H.264 e funciona
 no navegador interno.
 
 ## Regra de ouro

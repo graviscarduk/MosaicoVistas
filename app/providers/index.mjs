@@ -1,13 +1,22 @@
 /** Registro dos providers de cameras. */
 
 import corRio from './cor-rio.mjs';
-import caltransD7 from './caltrans-d7.mjs';
+import { caltransProviders } from './caltrans.mjs';
 import cetSp from './cet-sp.mjs';
 import madrid from './madrid.mjs';
 import salvador from './transalvador-salvador.mjs';
 import ccrRioSp from './ccr-riosp.mjs';
+import london from './tfl-london.mjs';
 
-const ALL = [corRio, caltransD7, cetSp, madrid, salvador, ccrRioSp];
+const ALL = [
+  corRio,
+  cetSp,
+  salvador,
+  ccrRioSp,
+  madrid,
+  london,
+  ...caltransProviders,
+];
 
 export const PROVIDERS = new Map(ALL.map((p) => [p.id, p]));
 export const DEFAULT_PROVIDER = 'cor-rio';
