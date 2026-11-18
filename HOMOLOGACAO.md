@@ -44,11 +44,17 @@ Duplo clique em **`Mosaico Vistas (Homolog).vbs`**.
 
 ## Em teste nesta rodada
 
-- Seletor de cidade (Rio, São Paulo, Madrid, Los Angeles).
+- Seletor de cidade (Rio, São Paulo, Madrid, Los Angeles, Salvador e Via Dutra).
 - Camada `app/providers/`: cada cidade informa lista e modo de exibição.
 - Mosaico com tiles de vídeo (WHEP e HLS) **e** de foto (com atualização automática).
 - Los Angeles: vídeo H.264 por câmera, com foto de reserva quando o stream cai.
 - Madrid: foto conferida a cada ~25 s; o servidor só baixa de novo quando muda.
+- **Salvador (Transalvador)**: oito câmeras em foto, com miniatura atualizada a
+  cada 30 s. O vídeo do portal exige sessão com Cloudflare Turnstile, por isso
+  não é usado.
+- **Via Dutra / Rio-Santos (CCR RioSP)**: dez câmeras em vídeo HLS (H.264, 480p),
+  tocadas direto no navegador — o CloudFront libera CORS e não pede `Referer`.
+- Nomes de câmeras preservam siglas (`KM 230 - São Paulo, SP`).
 - Busca por endereço por país e atribuição visível da fonte.
 
 Como testar:
@@ -60,11 +66,15 @@ Como testar:
    a foto a cada ~25 s e a troca quando a fonte publica uma nova. Em Los Angeles,
    o tile mostra `vídeo` quando o stream está no ar e `foto` quando caiu (a foto
    é conferida a cada 30 s).
+5. Em Salvador, o tile mostra `foto · 30 s` e a imagem se renova a cada meio
+   minuto. Em Salvador o raio padrão é 15 km (as oito câmeras aparecem no raio).
+6. Na Via Dutra, o mosaico abre na Grande São Paulo (raio de 25 km, câmeras dos
+   km 210, 225 e 230). Para ver o corredor inteiro, aumente o raio até 320 km.
 
 Observação: o vídeo do Rio depende de H.265 no navegador. No navegador
 interno do OpenCode o ICE pode não fechar (sem UDP); valide o vídeo do Rio no
-Chrome/Edge do Windows. O vídeo de Los Angeles é H.264 e funciona no navegador
-interno.
+Chrome/Edge do Windows. O vídeo de Los Angeles e da Via Dutra é H.264 e funciona
+no navegador interno.
 
 ## Regra de ouro
 

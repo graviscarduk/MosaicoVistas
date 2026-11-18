@@ -6,8 +6,9 @@
 
 Aplicativo **portátil** para Windows que exibe câmeras de ruas em um mosaico, com
 seleção por mapa. Reúne câmeras de trânsito públicas de várias cidades: o Rio de
-Janeiro transmite em vídeo (WebRTC/H.265) e Los Angeles em vídeo HLS (H.264) nas
-câmeras em que o stream está no ar; São Paulo e Madrid publicam fotos atualizadas.
+Janeiro transmite em vídeo (WebRTC/H.265), Los Angeles em vídeo HLS (H.264) nas
+câmeras em que o stream está no ar e a Via Dutra/Rio-Santos em vídeo HLS; São
+Paulo, Madrid e Salvador publicam fotos atualizadas.
 
 Nada é instalado no computador: o app sobe um servidor local usando o runtime
 Node.js incluído no pacote e abre a interface no seu navegador. Não abre portas
@@ -33,12 +34,17 @@ Para encerrar manualmente, use **`Parar Mosaico.vbs`**.
 |---|---|---|
 | Rio de Janeiro | COR-Rio | **vídeo ao vivo** (WebRTC/WHEP, H.265) |
 | Los Angeles | Caltrans (distrito 7) | **vídeo** HLS (H.264) quando disponível; foto a cada ~30 s como reserva |
+| Via Dutra / Rio-Santos | CCR RioSP | **vídeo** HLS (H.264, 480p), tocado direto no navegador |
 | São Paulo | CET | fotos (sequência de ~1,1 s) |
 | Madrid | Informo / Ayuntamiento | fotos (confere a cada ~25 s; a fonte publica em dezenas de segundos a minutos) |
+| Salvador | Transalvador | fotos (miniatura pública, atualizada a cada 30 s) |
 
-A prioridade do projeto é **vídeo**. Rio e Los Angeles têm vídeo acessível sem
-cadastro; em Los Angeles o stream de cada câmera entra e sai do ar, então a
-mesma cidade mistura vídeo e foto. São Paulo e Madrid só publicam fotos.
+A prioridade do projeto é **vídeo**. Rio, Los Angeles e a Via Dutra têm vídeo
+acessível sem cadastro; em Los Angeles o stream de cada câmera entra e sai do
+ar, então a mesma cidade mistura vídeo e foto. Em Salvador o portal até oferece
+vídeo, mas ele depende de uma sessão com Cloudflare Turnstile (interação no
+navegador), então o app usa a miniatura pública — que é a mesma imagem exibida
+pelo portal. São Paulo, Madrid e Salvador só aparecem como foto.
 Cidades como Curitiba, Porto Alegre, Fortaleza, Santos, Barcelona, Lisboa,
 Buenos Aires e Santiago não mantêm um feed público de câmeras de trânsito.
 
@@ -111,13 +117,15 @@ Cada cidade é um módulo em `app/providers/` com a interface:
 Registre o módulo em `app/providers/index.mjs`. O servidor expõe
 `/api/providers`, `/api/cameras?provider=`, `/api/stream?provider=&id=`,
 `/api/snapshot?provider=&id=&frame=` e `/api/hls?provider=&id=&u=`; a interface
-se adapta ao `kind` de cada câmera. O proxy de HLS reescreve a playlist para que
-playlist e segmentos passem pelo servidor local (resolve CORS e `Referer`).
+se adapta ao `kind` de cada câmera. Com `proxy: true` no `stream()`, a playlist
+e os segmentos passam pelo servidor local (resolve CORS e `Referer`) — é o caso
+de Los Angeles. Sem `proxy`, o navegador busca o HLS direto na fonte, o que só
+funciona quando ela libera CORS (CCR RioSP).
 Com `revalidate: true` no `stream()`, o servidor confere com um `HEAD` se a foto
 mudou antes de baixá-la de novo (usa `ETag`/`Last-Modified`).
 
 `app/public/vendor/hls.min.js` é o [hls.js](https://github.com/video-dev/hls.js)
-(Apache-2.0), usado apenas para o vídeo HLS de Los Angeles.
+(Apache-2.0), usado no vídeo HLS de Los Angeles e da CCR RioSP.
 
 ### Gerar o pacote localmente
 

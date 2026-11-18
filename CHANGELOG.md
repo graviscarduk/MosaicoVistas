@@ -5,6 +5,36 @@ Todas as mudanças relevantes deste projeto são registradas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
 projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- **Salvador (Transalvador)** no seletor de cidade, com as oito câmeras do
+  portal "Veja ao Vivo". O vídeo do portal fica atrás de uma sessão com
+  Cloudflare Turnstile (que exige interação no navegador), então o mosaico usa a
+  miniatura pública de cada câmera, atualizada a cada 30 s — o mesmo intervalo
+  que a fonte declara em `Cache-Control`.
+- **Via Dutra e Rio-Santos (CCR RioSP)** em **vídeo HLS (H.264, 480p)**, com as
+  dez câmeras publicadas pela concessionária, incluindo km, cidade mais próxima
+  e coordenadas. O stream é tocado direto pelo navegador (o CloudFront libera
+  CORS e não exige `Referer`), sem passar pelo servidor local.
+
+### Alterado
+
+- Nomes de câmeras preservam siglas de 2 a 4 letras (`KM 230 - São Paulo, SP` em
+  vez de `Km 230 - São Paulo, Sp`).
+- Salvador abre com raio de 15 km, suficiente para as oito câmeras; a Via Dutra
+  abre na Grande São Paulo (raio de 25 km) e pode ser ampliada até 320 km para
+  cobrir todo o corredor Rio–São Paulo.
+
+### Observado
+
+- A Transalvador não publica as coordenadas das câmeras na API; a posição de
+  cada ponto foi levantada uma vez a partir dos cruzamentos citados pela fonte
+  (OpenStreetMap/Overpass) e fica fixa no provider.
+- A CCR RioSP entrega as coordenadas nos próprios fragmentos de conteúdo da
+  página, então não há tabela fixa: a lista é relida a cada 10 minutos.
+
 ## [1.1.0] - 2026-11-13
 
 ### Adicionado

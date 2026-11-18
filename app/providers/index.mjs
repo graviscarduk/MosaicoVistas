@@ -4,8 +4,10 @@ import corRio from './cor-rio.mjs';
 import caltransD7 from './caltrans-d7.mjs';
 import cetSp from './cet-sp.mjs';
 import madrid from './madrid.mjs';
+import salvador from './transalvador-salvador.mjs';
+import ccrRioSp from './ccr-riosp.mjs';
 
-const ALL = [corRio, caltransD7, cetSp, madrid];
+const ALL = [corRio, caltransD7, cetSp, madrid, salvador, ccrRioSp];
 
 export const PROVIDERS = new Map(ALL.map((p) => [p.id, p]));
 export const DEFAULT_PROVIDER = 'cor-rio';

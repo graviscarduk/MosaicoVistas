@@ -17,9 +17,14 @@ export function prettyName(nome) {
     .trim();
   const small = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'x']);
   return base
-    .toLowerCase()
     .split(' ')
-    .map((w, i) => (i > 0 && small.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+    .map((w, i) => {
+      const lower = w.toLowerCase();
+      if (i > 0 && small.has(lower)) return lower;
+      // Siglas curtas (KM, SP, RJ, BR) ficam como estao na fonte.
+      if (/^[A-Z]{2,4}$/.test(w)) return w;
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
     .join(' ');
 }
 
