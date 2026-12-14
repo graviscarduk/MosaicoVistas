@@ -42,13 +42,16 @@ const LIST_TTL_MS = 5 * 60 * 1000;
 const MAX_BODY = 1024 * 1024;
 const SNAPSHOT_MAX = 200;
 
-const DEFAULT_CONFIG = {
-  provider: DEFAULT_PROVIDER,
-  center: { lat: -22.9068, lon: -43.1729, label: 'Rio de Janeiro' },
-  radiusKm: 1.5,
-  layout: { cols: 2, rows: 2 },
-  cameras: [],
-};
+const DEFAULT_CONFIG = (() => {
+  const meta = getProvider(DEFAULT_PROVIDER);
+  return {
+    provider: DEFAULT_PROVIDER,
+    center: { ...(meta?.defaultCenter || { lat: 0, lon: 0, label: '' }) },
+    radiusKm: meta?.defaultRadiusKm || 10,
+    layout: { cols: 2, rows: 2 },
+    cameras: [],
+  };
+})();
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -61,6 +64,9 @@ function sanitizeConfig(input) {
   if (!input || typeof input !== 'object') return cfg;
 
   const providerId = typeof input.provider === 'string' ? input.provider.trim() : '';
+  // A cidade escolhida saiu do app (ex.: o COR fechou): recomeca inteiro na
+  // cidade padrao, em vez de misturar centro/raio/cameras da cidade antiga.
+  if (providerId && !getProvider(providerId)) return cfg;
   if (getProvider(providerId)) cfg.provider = providerId;
 
   if (input.center && typeof input.center === 'object') {

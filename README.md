@@ -5,10 +5,10 @@
 [![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11-0078D6)](#requisitos)
 
 Aplicativo **portátil** para Windows que exibe câmeras de ruas em um mosaico, com
-seleção por mapa. Reúne câmeras de trânsito públicas de várias cidades: o Rio de
-Janeiro transmite em vídeo (WebRTC/H.265), a Califórnia (cinco distritos da
-Caltrans) e a Via Dutra/Rio-Santos em vídeo HLS; São Paulo, Madrid, Londres e
-Salvador publicam fotos atualizadas.
+seleção por mapa. Reúne câmeras de trânsito públicas de várias cidades: a
+Califórnia (cinco distritos da Caltrans) e a Via Dutra/Rio-Santos em vídeo HLS;
+São Paulo, Madrid, Londres e Salvador publicam fotos atualizadas. Por padrão, o
+app abre na Via Dutra.
 
 Nada é instalado no computador: o app sobe um servidor local usando o runtime
 Node.js incluído no pacote e abre a interface no seu navegador. Não abre portas
@@ -32,7 +32,6 @@ Para encerrar manualmente, use **`Parar Mosaico.vbs`**.
 
 | Cidade | Fonte | Modo |
 |---|---|---|
-| Rio de Janeiro | COR-Rio | **indisponível**: o COR passou a exigir login (veja a nota abaixo) |
 | Califórnia (Sacramento, São Francisco, Los Angeles, San Diego e Orange County) | Caltrans (distritos 3, 4, 7, 11 e 12) | **vídeo** HLS (H.264) quando disponível; foto a cada ~30 s como reserva |
 | Via Dutra / Rio-Santos | CCR RioSP | **vídeo** HLS (H.264, 480p), tocado direto no navegador |
 | São Paulo | CET | fotos (sequência de ~1,1 s) |
@@ -49,15 +48,11 @@ pelo portal. São Paulo, Madrid, Londres e Salvador só aparecem como foto.
 Cidades como Curitiba, Porto Alegre, Fortaleza, Santos, Barcelona, Lisboa,
 Buenos Aires e Santiago não mantêm um feed público de câmeras de trânsito.
 
-### Rio de Janeiro: acesso público encerrado
-
-Em dezembro de 2026 o painel do COR-Rio passou a exigir login: a página inicial
-redireciona para `/login/`, a lista de câmeras (`/api/cameras/`) responde
-`403 {"detail":"Acesso não permitido."}` e a sessão de player e o WHEP também
-respondem 403, mesmo com o `Origin`/`Referer` do próprio COR. Não há contorno
-no app — e não deve haver. O Rio continua no seletor, mas mostra o motivo em vez
-de uma lista vazia. Se o COR voltar a liberar o painel, o provider
-`app/providers/cor-rio.mjs` volta a funcionar sem mudanças.
+> O **Rio de Janeiro** saiu do seletor em dezembro de 2026: o painel do COR-Rio
+> passou a exigir login (lista, sessão de player e WHEP respondem 403) e não há
+> fonte pública autorizada — o site CamerasRJ foi notificado pela Prefeitura em
+> outubro. O módulo `app/providers/cor-rio.mjs` fica guardado para quando o
+> acesso voltar.
 
 As imagens pertencem às respectivas prefeituras/órgãos de trânsito. O app apenas
 exibe o que já é público, mantém a atribuição na tela e não deve ser usado
@@ -70,16 +65,10 @@ comercialmente.
 
 ### Se o vídeo não aparecer
 
-O Rio de Janeiro usa **H.265 (HEVC)** quando o painel do COR está liberado. Para
-visualizar (assim que o acesso público voltar):
-
-- Use Chrome ou Edge no Windows.
-- Instale a extensão **HEVC** da Microsoft Store (aprox. US$ 1).
-- Feche e reabra o navegador após instalar.
-
-Los Angeles usa H.264 e funciona nos navegadores comuns, sem extensão.
-
-Firefox e Chrome no Linux não decodificam H.265 e não exibirão o vídeo do Rio.
+Todo o vídeo do app é **H.264 (HLS)** e toca em Chrome e Edge sem extensão.
+Quando um tile fica em `vídeo` sem imagem, a câmera está fora do ar na fonte:
+use **Tentar de novo** ou escolha outra. Na Califórnia, o app cai para a foto da
+mesma câmera quando o stream está indisponível.
 
 ## Estrutura do repositório
 

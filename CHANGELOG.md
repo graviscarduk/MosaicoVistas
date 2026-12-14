@@ -35,12 +35,23 @@ projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   abre na Grande São Paulo (raio de 25 km) e pode ser ampliada até 320 km para
   cobrir todo o corredor Rio–São Paulo.
 
+### Removido
+
+- **Rio de Janeiro (COR)** saiu do seletor de cidade: em dezembro de 2026 o
+  painel passou a exigir login (home redireciona para `/login/`; lista, sessão de
+  player e WHEP respondem 403 mesmo com `Origin`/`Referer`) e não há fonte
+  pública autorizada. O módulo `app/providers/cor-rio.mjs` fica guardado para
+  quando o acesso voltar.
+- A cidade padrão passou a ser a **Via Dutra (CCR RioSP)**. Uma configuração
+  antiga que apontava para o Rio abre inteira na cidade padrão, sem misturar
+  centro, raio e câmeras do Rio.
+
 ### Corrigido
 
-- **Rio de Janeiro**: o painel do COR passou a exigir login (a home redireciona
-  para `/login/`; lista, sessão de player e WHEP respondem 401/403 mesmo com
-  `Origin`/`Referer`). Em vez do erro genérico, o app agora mostra o motivo no
-  seletor e nos tiles do mosaico, sem ficar tentando uma fonte fechada.
+- Quando uma fonte fecha o acesso, a mensagem do servidor agora aparece no
+  seletor e nos tiles do mosaico, em vez do texto genérico "Não foi possível
+  carregar a lista" (foi o caso do COR antes de sair do seletor). O mosaico
+  também deixa de tentar negociar vídeo quando a lista nem carregou.
 
 ### Observado
 

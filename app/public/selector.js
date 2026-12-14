@@ -24,7 +24,7 @@ const MAX_CAMERAS = 16;
 
 let cfg = null;
 let providers = [];
-let providerId = 'cor-rio';
+let providerId = 'ccr-riosp';
 let providerMeta = null;
 let all = [];
 let byId = new Map();
@@ -61,7 +61,7 @@ async function boot() {
     console.warn('Lista de cidades indisponivel:', err);
   }
 
-  providerId = cfg.provider || 'cor-rio';
+  providerId = cfg.provider || 'ccr-riosp';
   providerMeta = providers.find((p) => p.id === providerId) || providers[0] || null;
   if (providerMeta) providerId = providerMeta.id;
 

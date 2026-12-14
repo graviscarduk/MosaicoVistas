@@ -90,7 +90,7 @@ export function getCameras(provider, force = false) {
     camerasProvider = provider;
   }
   if (!camerasPromise) {
-    const qs = new URLSearchParams({ provider: provider || 'cor-rio' });
+    const qs = new URLSearchParams({ provider: provider || 'ccr-riosp' });
     if (force) qs.set('refresh', '1');
     camerasPromise = fetch('/api/cameras?' + qs)
       .then(async (r) => {
@@ -135,7 +135,7 @@ export function getProviders() {
 
 /** Como esta camera deve ser exibida: whep, hls ou snapshot. */
 export function getStream(provider, id) {
-  const qs = new URLSearchParams({ provider: provider || 'cor-rio', id });
+  const qs = new URLSearchParams({ provider: provider || 'ccr-riosp', id });
   return fetch('/api/stream?' + qs).then((r) => {
     if (!r.ok) throw new Error('Falha ao consultar a camera');
     return r.json();

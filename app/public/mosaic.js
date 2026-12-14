@@ -31,7 +31,7 @@ const ICON = {
 };
 
 let cfg = null;
-let providerId = 'cor-rio';
+let providerId = 'ccr-riosp';
 let providerMeta = null;
 let kind = 'whep';
 let listError = '';
@@ -58,7 +58,7 @@ setInterval(tickClock, 1000);
 async function boot() {
   cfg = await getConfig();
 
-  providerId = cfg.provider || 'cor-rio';
+  providerId = cfg.provider || 'ccr-riosp';
 
   try {
     const pj = await getProviders();
@@ -67,12 +67,12 @@ async function boot() {
     console.warn('Lista de cidades indisponivel:', err);
   }
 
-  kind = providerMeta?.kind || 'whep';
+  kind = providerMeta?.kind || 'hls';
 
   if (providerId === 'cor-rio') warnIfNoH265();
 
-  document.title = `Mosaico Vistas — ${providerMeta?.label || 'Rio de Janeiro'}`;
-  centerLabel.textContent = cfg.center?.label || providerMeta?.label || 'Rio de Janeiro';
+  document.title = `Mosaico Vistas — ${providerMeta?.label || 'Via Dutra'}`;
+  centerLabel.textContent = cfg.center?.label || providerMeta?.label || 'Via Dutra';
 
   if (creditEl) {
     creditEl.textContent = providerMeta?.attribution || '';
