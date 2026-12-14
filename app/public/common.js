@@ -93,8 +93,20 @@ export function getCameras(provider, force = false) {
     const qs = new URLSearchParams({ provider: provider || 'cor-rio' });
     if (force) qs.set('refresh', '1');
     camerasPromise = fetch('/api/cameras?' + qs)
-      .then((r) => {
-        if (!r.ok) throw new Error('Falha ao buscar cameras');
+      .then(async (r) => {
+        if (!r.ok) {
+          // O servidor explica o motivo (ex.: fonte passou a exigir login).
+          let msg = 'Falha ao buscar cameras';
+          try {
+            const j = await r.json();
+            if (j && j.error) msg = String(j.error);
+          } catch {
+            /* corpo sem JSON */
+          }
+          const err = new Error(msg);
+          err.status = r.status;
+          throw err;
+        }
         return r.json();
       })
       .catch((e) => {

@@ -4,6 +4,11 @@
  * Unico provider com video ao vivo de verdade: WebRTC/WHEP em H.265.
  * A lista e a sinalizacao passam pelo servidor local porque a API do COR
  * exige Origin/Referer e nao libera CORS.
+ *
+ * ATENCAO: desde dezembro de 2026 o painel do COR exige login. A lista, a
+ * sessao de player e o WHEP respondem 401/403 mesmo com Origin/Referer, e a
+ * pagina inicial redireciona para /login/. Nao ha contorno aqui: o provider
+ * avisa que o acesso publico foi encerrado em vez de insistir.
  */
 
 const COR = 'https://appcor.cor-rio.work';
@@ -26,21 +31,48 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let cache = { at: 0, data: null };
 
+const ACCESS_CLOSED_MSG =
+  'O COR (Prefeitura do Rio) passou a exigir login e as câmeras do Rio não ' +
+  'estão mais disponíveis publicamente.';
+
+function accessClosed() {
+  const err = new Error(ACCESS_CLOSED_MSG);
+  err.status = 503;
+  return err;
+}
+
 // A API alterna entre a versao completa (com cameraId) e uma "lite"
 // (so coordenadas). Insistimos ate vir a completa.
+//
+// 401/403 e resposta HTML (o painel manda para /login/) significam que o
+// acesso publico acabou: paramos na hora, sem repetir a tentativa.
 async function fetchPreferFull(tries = 10) {
   let best = [];
   for (let i = 0; i < tries; i++) {
+    let r;
     try {
-      const r = await fetch(LIST_URL, { headers: COR_HEADERS, cache: 'no-store' });
-      if (r.ok) {
-        const j = await r.json();
-        const arr = Array.isArray(j) ? j : j.cameras || [];
-        if (arr.length >= best.length) best = arr;
-        if (arr.some((c) => c && c.cameraId && c.apiId)) return arr;
-      }
+      r = await fetch(LIST_URL, { headers: COR_HEADERS, cache: 'no-store' });
     } catch {
-      /* tenta de novo */
+      await sleep(400);
+      continue;
+    }
+
+    if (r.status === 401 || r.status === 403) throw accessClosed();
+
+    if (r.ok) {
+      const type = r.headers.get('content-type') || '';
+      if (!/json/i.test(type)) throw accessClosed(); // veio a pagina de login
+
+      let j = null;
+      try {
+        j = await r.json();
+      } catch {
+        await sleep(400);
+        continue;
+      }
+      const arr = Array.isArray(j) ? j : j.cameras || [];
+      if (arr.length >= best.length) best = arr;
+      if (arr.some((c) => c && c.cameraId && c.apiId)) return arr;
     }
     await sleep(400);
   }

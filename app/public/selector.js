@@ -132,8 +132,22 @@ async function loadCameras() {
     groups = groupCameras(all);
     render();
   } catch (err) {
-    listEl().innerHTML =
-      '<div class="empty">Não foi possível carregar a lista de câmeras desta cidade.<br>Verifique a conexão e recarregue a página.</div>';
+    const msg = String(err?.message || '').trim();
+    // Mensagens da fonte (ex.: "o COR passou a exigir login") sao mais uteis
+    // que o texto generico; so caimos no generico quando nao ha detalhe.
+    const especifico = msg && msg !== 'Falha ao buscar cameras';
+
+    const box = document.createElement('div');
+    box.className = 'empty';
+    box.textContent = especifico
+      ? msg
+      : 'Não foi possível carregar a lista de câmeras desta cidade. ' +
+        'Verifique a conexão e recarregue a página.';
+    if (especifico) {
+      const br = document.createElement('br');
+      box.append(br, 'Escolha outra cidade no seletor.');
+    }
+    listEl().replaceChildren(box);
     console.error(err);
   }
 }

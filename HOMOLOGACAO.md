@@ -60,6 +60,8 @@ Duplo clique em **`Mosaico Vistas (Homolog).vbs`**.
   tocadas direto no navegador — o CloudFront libera CORS e não pede `Referer`.
 - Nomes de câmeras preservam siglas (`KM 230 - São Paulo, SP`).
 - Busca por endereço por país e atribuição visível da fonte.
+- **Rio de Janeiro**: o COR passou a exigir login em dezembro de 2026; o seletor
+  e os tiles do mosaico mostram o motivo em vez de uma lista vazia.
 
 Como testar:
 
@@ -76,11 +78,14 @@ Como testar:
    minuto. Em Salvador o raio padrão é 15 km (as oito câmeras aparecem no raio).
 7. Na Via Dutra, o mosaico abre na Grande São Paulo (raio de 25 km, câmeras dos
    km 210, 225 e 230). Para ver o corredor inteiro, aumente o raio até 320 km.
+8. No Rio, o seletor mostra "O COR (Prefeitura do Rio) passou a exigir login…" e
+   o mosaico repete o aviso em cada tile. É o comportamento esperado enquanto o
+   COR não liberar o painel; não é falha do app.
 
-Observação: o vídeo do Rio depende de H.265 no navegador. No navegador
-interno do OpenCode o ICE pode não fechar (sem UDP); valide o vídeo do Rio no
-Chrome/Edge do Windows. O vídeo da Califórnia e da Via Dutra é H.264 e funciona
-no navegador interno.
+Observação: quando o COR estiver aberto de novo, o vídeo do Rio depende de H.265
+no navegador. No navegador interno do OpenCode o ICE pode não fechar (sem UDP);
+nesse caso valide o vídeo do Rio no Chrome/Edge do Windows. O vídeo da Califórnia
+e da Via Dutra é H.264 e funciona no navegador interno.
 
 ## Regra de ouro
 

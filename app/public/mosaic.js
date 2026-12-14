@@ -34,6 +34,7 @@ let cfg = null;
 let providerId = 'cor-rio';
 let providerMeta = null;
 let kind = 'whep';
+let listError = '';
 
 const cameras = new Map();
 let tiles = [];
@@ -90,6 +91,7 @@ async function boot() {
     const list = await getCameras(providerId);
     for (const c of list) cameras.set(padId(c.apiId), c);
   } catch (err) {
+    listError = String(err?.message || '').trim();
     console.warn('Lista de cameras indisponivel:', err);
   }
 
@@ -191,13 +193,27 @@ function applyChildren(next) {
 function makeEmptyTile() {
   const el = document.createElement('div');
   el.className = 'tile is-empty';
-  el.title = 'Escolher câmeras';
-  el.innerHTML = `
-    <div class="tile-msg">
-      <div class="empty-plus">+</div>
-      <div class="title">Sem camera</div>
-      <div class="hint">Use "Editar cameras" para escolher outra.</div>
-    </div>`;
+  el.title = listError ? 'Câmeras indisponíveis' : 'Escolher câmeras';
+
+  // Quando a lista nem carregou (fonte fora do ar ou fechada), o slot vazio
+  // explica o motivo: sem isso o mosaico parece so "sem camera".
+  if (listError) {
+    el.innerHTML = `
+      <div class="tile-msg">
+        <div class="title">Câmeras indisponíveis</div>
+        <div class="hint"></div>
+      </div>`;
+    el.querySelector('.hint').textContent =
+      listError + ' Use "Editar câmeras" para escolher outra cidade.';
+  } else {
+    el.innerHTML = `
+      <div class="tile-msg">
+        <div class="empty-plus">+</div>
+        <div class="title">Sem camera</div>
+        <div class="hint">Use "Editar cameras" para escolher outra.</div>
+      </div>`;
+  }
+
   el.addEventListener('click', () => {
     location.href = '/';
   });
@@ -566,7 +582,14 @@ function makeTile(entry, startDelay = 0) {
   });
 
   // comeca conectado (escalonado: varias negociacoes ao mesmo tempo atrapalham)
-  tile.startTimer = setTimeout(connect, startDelay);
+  // Se a lista de cameras nem carregou, nao adianta negociar: o tile ja nasce
+  // com o motivo, em vez de ficar tentando uma fonte que esta fora do ar.
+  if (listError) {
+    metaEl.textContent = [...bits, 'sem sinal'].join(' · ');
+    showError('Câmeras indisponíveis', listError);
+  } else {
+    tile.startTimer = setTimeout(connect, startDelay);
+  }
 
   return tile;
 }

@@ -35,6 +35,13 @@ projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   abre na Grande São Paulo (raio de 25 km) e pode ser ampliada até 320 km para
   cobrir todo o corredor Rio–São Paulo.
 
+### Corrigido
+
+- **Rio de Janeiro**: o painel do COR passou a exigir login (a home redireciona
+  para `/login/`; lista, sessão de player e WHEP respondem 401/403 mesmo com
+  `Origin`/`Referer`). Em vez do erro genérico, o app agora mostra o motivo no
+  seletor e nos tiles do mosaico, sem ficar tentando uma fonte fechada.
+
 ### Observado
 
 - A Transalvador não publica as coordenadas das câmeras na API; a posição de
@@ -46,6 +53,10 @@ projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   transmissão contínua; por isso Londres entra como foto.
 - As demais concessões da Motiva (ViaOeste, AutoBAn, SPVias, ViaSul, MSVia) não
   têm página pública de câmeras — só a RioSP.
+- O COR-Rio fechou o acesso público em dezembro de 2026. O site independente
+  RioCameras também perdeu o acesso (o proxy dele responde 502) e o CamerasRJ
+  suspendeu as transmissões em 20/10/2026, a pedido da Prefeitura. Sem uma fonte
+  pública autorizada, o Rio fica no app apenas com o aviso.
 
 ## [1.1.0] - 2026-11-13
 
