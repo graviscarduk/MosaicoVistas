@@ -4,6 +4,7 @@ import { caltransProviders } from './caltrans.mjs';
 import cetSp from './cet-sp.mjs';
 import madrid from './madrid.mjs';
 import salvador from './transalvador-salvador.mjs';
+import nittrans from './nittrans-niteroi.mjs';
 import ccrRioSp from './ccr-riosp.mjs';
 import london from './tfl-london.mjs';
 
@@ -15,6 +16,7 @@ const ALL = [
   ccrRioSp,
   cetSp,
   salvador,
+  nittrans,
   madrid,
   london,
   ...caltransProviders,

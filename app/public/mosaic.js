@@ -265,7 +265,7 @@ function makeTile(entry, startDelay = 0) {
   };
   setKind(kind === 'snapshot' ? 'foto' : 'vídeo');
 
-  if (kind === 'snapshot') muteBtn.hidden = true;
+  if (kind === 'snapshot' || kind === 'clip') muteBtn.hidden = true;
 
   const tile = {
     apiId,
@@ -274,6 +274,7 @@ function makeTile(entry, startDelay = 0) {
     player: null,
     hls: null,
     snapTimer: null,
+    clipTimer: null,
     startTimer: null,
     attempt: 0,
     timer: null,
@@ -290,15 +291,16 @@ function makeTile(entry, startDelay = 0) {
       clearTimeout(this.startTimer);
       clearInterval(this.timer);
       clearTimeout(this.snapTimer);
+      clearTimeout(this.clipTimer);
       this.timer = null;
       this.snapTimer = null;
+      this.clipTimer = null;
       this.hls?.destroy();
       this.hls = null;
       this.player?.stop(true);
       this.player = null;
       if (this.media) {
-        if (this.media.tagName === 'VIDEO') this.media.srcObject = null;
-        this.media.remove();
+        releaseMedia(this.media);
         this.media = null;
       }
     },
@@ -330,8 +332,28 @@ function makeTile(entry, startDelay = 0) {
     if (tile.media && tile.media.tagName === 'VIDEO') tile.media.srcObject = null;
   }
 
+  function releaseMedia(media) {
+    if (!media) return;
+    if (media.tagName === 'VIDEO') {
+      try {
+        media.pause();
+      } catch {
+        /* ignora */
+      }
+      media.srcObject = null;
+      // Sem src o navegador solta o buffer e para de baixar (ex.: clipe MP4).
+      media.removeAttribute('src');
+      try {
+        media.load();
+      } catch {
+        /* ignora */
+      }
+    }
+    media.remove();
+  }
+
   function setMedia(media) {
-    if (tile.media) tile.media.remove();
+    if (tile.media) releaseMedia(tile.media);
     tile.media = media;
     el.prepend(media);
 
@@ -475,6 +497,111 @@ function makeTile(entry, startDelay = 0) {
     showError('Codec nao suportado', 'Este navegador nao reproduz HLS.');
   }
 
+  function startClip(stream, gen) {
+    const video = newVideo();
+    video.muted = true;
+    video.loop = false;
+    if (stream.poster) video.poster = stream.poster;
+
+    const pollMs = Math.max(2000, Number(stream.pollMs) || 10000);
+    let token = '';
+    let checking = false;
+    let fellBack = false;
+    let failures = 0;
+
+    const clearCheck = () => {
+      clearTimeout(tile.clipTimer);
+      tile.clipTimer = null;
+    };
+
+    /** Sem clipe agora: mostra a foto do mesmo instante e segue atualizando. */
+    function fallbackToPhoto() {
+      if (!alive(gen) || fellBack) return;
+      fellBack = true;
+      clearCheck();
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+
+      if (!stream.poster) {
+        showError('Camera fora do ar', 'Nao foi possivel reproduzir o video.');
+        scheduleRetry();
+        return;
+      }
+
+      const secs = Math.round(Number(stream.refreshMs) / 1000);
+      tile.setKind(`foto${secs >= 5 ? ` · ${secs} s` : ''}`);
+      muteBtn.hidden = true;
+      startSnapshot(
+        {
+          kind: 'snapshot',
+          url: stream.poster,
+          refreshMs: stream.refreshMs || 60000,
+          frames: 1,
+        },
+        gen
+      );
+    }
+
+    function waitNext() {
+      clearCheck();
+      if (!alive(gen) || fellBack) return;
+      tile.clipTimer = setTimeout(() => check(false), pollMs);
+    }
+
+    /**
+     * Pergunta ao servidor qual e o clipe atual. O video so e recarregado
+     * quando o arquivo realmente mudou, para nao baixar de novo o mesmo MP4.
+     */
+    async function check(initial) {
+      if (!alive(gen) || fellBack || checking) return;
+      checking = true;
+
+      let info = null;
+      let status = 0;
+      try {
+        const r = await fetch(stream.url, { cache: 'no-store' });
+        status = r.status;
+        if (r.ok) info = await r.json();
+      } catch {
+        /* rede instavel; decide abaixo */
+      }
+      checking = false;
+      if (!alive(gen) || fellBack) return;
+
+      if (!info || !info.url) {
+        failures += 1;
+        // 404 = camera sem video; o resto pode ser instabilidade passageira.
+        if (status === 404 || status === 409 || failures >= 4) fallbackToPhoto();
+        else waitNext();
+        return;
+      }
+
+      failures = 0;
+      const next = String(info.token ?? info.url);
+      if (next === token) {
+        if (!initial) waitNext();
+        return;
+      }
+
+      token = next;
+      video.src = info.url;
+      video.load();
+      video.play().catch(() => {});
+    }
+
+    video.addEventListener('ended', () => {
+      if (alive(gen)) check(false);
+    });
+
+    video.addEventListener('error', () => {
+      if (!alive(gen) || fellBack || !video.getAttribute('src')) return;
+      fallbackToPhoto();
+    });
+
+    check(true);
+  }
+
   function startSnapshot(stream, gen) {
     const img = document.createElement('img');
     img.alt = nome;
@@ -516,8 +643,10 @@ function makeTile(entry, startDelay = 0) {
     clearTimeout(tile.startTimer);
     clearInterval(tile.timer);
     clearTimeout(tile.snapTimer);
+    clearTimeout(tile.clipTimer);
     tile.timer = null;
     tile.snapTimer = null;
+    tile.clipTimer = null;
 
     const gen = ++tile.gen;
 
@@ -543,9 +672,10 @@ function makeTile(entry, startDelay = 0) {
           : 'vídeo';
 
       tile.setKind(kindLabel);
-      muteBtn.hidden = stream.kind === 'snapshot';
+      muteBtn.hidden = stream.kind === 'snapshot' || stream.kind === 'clip';
 
       if (stream.kind === 'snapshot') startSnapshot(stream, gen);
+      else if (stream.kind === 'clip') startClip(stream, gen);
       else if (stream.kind === 'hls') startHls(stream, gen);
       else startWhep(gen);
     } catch (err) {

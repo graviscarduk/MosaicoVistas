@@ -203,6 +203,23 @@ async function streamInfo(providerId, cameraId) {
     };
   }
 
+  // Clipe de video (MP4 regravado periodicamente, ex.: Nittrans): o tile
+  // pergunta o clipe atual ao servidor, toca direto do host da fonte e, ao
+  // terminar, espera o proximo arquivo. A foto publica serve de reserva.
+  if (stream.kind === 'clip') {
+    return {
+      kind: 'clip',
+      url:
+        `/api/clip?provider=${encodeURIComponent(provider.id)}` +
+        `&id=${encodeURIComponent(cameraId)}`,
+      poster:
+        `/api/snapshot?provider=${encodeURIComponent(provider.id)}` +
+        `&id=${encodeURIComponent(cameraId)}&frame=1`,
+      refreshMs: stream.refreshMs || 60000,
+      pollMs: stream.pollMs || 10000,
+    };
+  }
+
   // HLS de terceiros: a playlist e os segmentos passam pelo proxy local,
   // que resolve o Referer exigido pela fonte e o CORS.
   if (stream.kind === 'hls' && stream.proxy) {
@@ -265,12 +282,25 @@ async function getSnapshot(providerId, cameraId, frame) {
   }
 
   const stream = await provider.stream(camera);
-  if (stream.kind !== 'snapshot') throw new Error('Esta camera nao usa imagem estatica');
+  // Clipe de video: a foto de reserva vem do mesmo provider, no mesmo cache.
+  const image =
+    stream.kind === 'snapshot'
+      ? stream
+      : stream.kind === 'clip' && stream.posterUrl
+        ? {
+            kind: 'snapshot',
+            url: stream.posterUrl,
+            frames: 1,
+            refreshMs: stream.refreshMs || 60000,
+            revalidate: true, // a fonte manda Last-Modified
+          }
+        : null;
+  if (!image) throw new Error('Esta camera nao usa imagem estatica');
 
-  const n = Math.max(1, Math.min(Number(frame) || 1, stream.frames || 1));
+  const n = Math.max(1, Math.min(Number(frame) || 1, image.frames || 1));
   const key = `${provider.id}:${camera.id}:${n}`;
   const hit = snapshotCache.get(key);
-  const baseUrl = stream.url.replace('{frame}', String(n));
+  const baseUrl = image.url.replace('{frame}', String(n));
 
   if (hit) {
     if (Date.now() - hit.at < hit.ttl) return { img: hit, source: 'hit' };
@@ -280,13 +310,13 @@ async function getSnapshot(providerId, cameraId, frame) {
      * revalidacao: um HEAD barato diz se a imagem mudou. So baixamos os
      * ~500 KB quando o ETag/Last-Modified realmente mudou.
      */
-    if (stream.revalidate && (await unchanged(baseUrl, hit, provider))) {
+    if (image.revalidate && (await unchanged(baseUrl, hit, provider))) {
       hit.at = Date.now();
       return { img: hit, source: 'revalidated' };
     }
   }
 
-  const url = stream.revalidate ? cacheBust(baseUrl) : baseUrl;
+  const url = image.revalidate ? cacheBust(baseUrl) : baseUrl;
   let r;
   try {
     r = await fetch(url, {
@@ -315,7 +345,7 @@ async function getSnapshot(providerId, cameraId, frame) {
     at: Date.now(),
     type: r.headers.get('content-type') || 'image/jpeg',
     buf: Buffer.from(await r.arrayBuffer()),
-    ttl: Math.max(1000, stream.refreshMs || 5000),
+    ttl: Math.max(1000, image.refreshMs || 5000),
     etag: r.headers.get('etag'),
     lastModified: r.headers.get('last-modified'),
   };
@@ -333,6 +363,84 @@ async function getSnapshot(providerId, cameraId, frame) {
   }
   snapshotCache.set(key, entry);
   return { img: entry, source: 'miss' };
+}
+
+/* ------------------------------------------------------------------ */
+/*  Clipe de video (MP4 regravado periodicamente)                      */
+/* ------------------------------------------------------------------ */
+
+/*
+ * A Nittrans publica o "ultimo minuto" de cada camera em um MP4 fixo. O
+ * arquivo e regravado a cada ~1 min, mas nao tem nome/URL novos, entao o
+ * navegador nao sabe quando trocar. O servidor responde com a URL do clipe
+ * atual (marcada com o `Last-Modified`) e o tile pergunta de novo quando o
+ * video termina, em vez de baixar o mesmo arquivo outra vez.
+ *
+ * O HEAD e barato; o video em si vai direto da fonte para o navegador.
+ */
+
+const clipCache = new Map(); // provider:id -> { at, data }
+const CLIP_INFO_TTL_MS = 5000;
+
+async function getClip(providerId, cameraId) {
+  const provider = requireProvider(providerId);
+  const camera = await findCamera(providerId, cameraId);
+  if (!camera) {
+    const err = new Error('Camera nao encontrada nesta cidade');
+    err.status = 404;
+    throw err;
+  }
+
+  const stream = await provider.stream(camera);
+  if (stream.kind !== 'clip') {
+    const err = new Error('Esta camera nao usa video em clipe');
+    err.status = 409;
+    throw err;
+  }
+
+  const key = `${provider.id}:${camera.id}`;
+  const hit = clipCache.get(key);
+  if (hit && Date.now() - hit.at < CLIP_INFO_TTL_MS) return hit.data;
+
+  let r;
+  try {
+    r = await fetch(stream.url, {
+      method: 'HEAD',
+      headers: {
+        'User-Agent': IMAGE_UA,
+        Accept: 'video/mp4,video/*;q=0.9,*/*;q=0.8',
+      },
+      signal: AbortSignal.timeout(10000),
+      cache: 'no-store',
+    });
+  } catch {
+    if (hit) return hit.data; // rede instavel: mantem o clipe que ja tocava
+    const err = new Error('Falha ao consultar o video da camera');
+    err.status = 502;
+    throw err;
+  }
+
+  if (!r.ok) {
+    // Camera que so publica foto (ou saiu do ar): o tile cai para a imagem.
+    const err = new Error('Esta camera nao publica video no momento');
+    err.status = 404;
+    throw err;
+  }
+
+  const lastModified = r.headers.get('last-modified') || '';
+  const length = Number(r.headers.get('content-length')) || 0;
+  const stamp = Date.parse(lastModified);
+  const token = Number.isFinite(stamp) ? String(stamp) : String(length);
+  const data = {
+    // A marca evita que o navegador reaproveite o clipe anterior do cache.
+    url: `${stream.url}${stream.url.includes('?') ? '&' : '?'}v=${token}`,
+    lastModified,
+    length,
+    token,
+  };
+
+  clipCache.set(key, { at: Date.now(), data });
+  return data;
 }
 
 /* ------------------------------------------------------------------ */
@@ -819,7 +927,7 @@ const server = http.createServer(async (req, res) => {
       );
     }
 
-    /* ---- como assistir esta camera (whep / hls / snapshot) ---- */
+    /* ---- como assistir esta camera (whep / hls / clip / snapshot) ---- */
     if (req.method === 'GET' && p === '/api/stream') {
       const providerId = url.searchParams.get('provider') || DEFAULT_PROVIDER;
       const id = (url.searchParams.get('id') || '').trim();
@@ -843,6 +951,15 @@ const server = http.createServer(async (req, res) => {
         'X-Snapshot': source,
       });
       return res.end(img.buf);
+    }
+
+    /* ---- clipe de video (MP4 regravado periodicamente) ---- */
+    if (req.method === 'GET' && p === '/api/clip') {
+      const providerId = url.searchParams.get('provider') || DEFAULT_PROVIDER;
+      const id = (url.searchParams.get('id') || '').trim();
+      if (!id) return sendJSON(res, 400, { error: 'id ausente' });
+
+      return sendJSON(res, 200, await getClip(providerId, id));
     }
 
     /* ---- proxy de video HLS ---- */

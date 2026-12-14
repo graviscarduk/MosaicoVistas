@@ -6,9 +6,9 @@
 
 Aplicativo **portátil** para Windows que exibe câmeras de ruas em um mosaico, com
 seleção por mapa. Reúne câmeras de trânsito públicas de várias cidades: a
-Califórnia (cinco distritos da Caltrans) e a Via Dutra/Rio-Santos em vídeo HLS;
-São Paulo, Madrid, Londres e Salvador publicam fotos atualizadas. Por padrão, o
-app abre na Via Dutra.
+Califórnia (cinco distritos da Caltrans), a Via Dutra/Rio-Santos e Niterói em
+vídeo; São Paulo, Madrid, Londres e Salvador publicam fotos atualizadas. Por
+padrão, o app abre na Via Dutra.
 
 Nada é instalado no computador: o app sobe um servidor local usando o runtime
 Node.js incluído no pacote e abre a interface no seu navegador. Não abre portas
@@ -34,14 +34,17 @@ Para encerrar manualmente, use **`Parar Mosaico.vbs`**.
 |---|---|---|
 | Califórnia (Sacramento, São Francisco, Los Angeles, San Diego e Orange County) | Caltrans (distritos 3, 4, 7, 11 e 12) | **vídeo** HLS (H.264) quando disponível; foto a cada ~30 s como reserva |
 | Via Dutra / Rio-Santos | CCR RioSP | **vídeo** HLS (H.264, 480p), tocado direto no navegador |
+| Niterói | Nittrans / Prefeitura de Niterói | **vídeo** em clipe MP4 (H.264, ~60 s, renovado a cada ~1 min); foto a cada ~1 min como reserva |
 | São Paulo | CET | fotos (sequência de ~1,1 s) |
 | Madrid | Informo / Ayuntamiento | fotos (confere a cada ~25 s; a fonte publica em dezenas de segundos a minutos) |
 | Londres | Transport for London (JamCams) | fotos (confere a cada ~1 min; a fonte publica a cada ~3 min) |
 | Salvador | Transalvador | fotos (miniatura pública, atualizada a cada 30 s) |
 
-A prioridade do projeto é **vídeo**. A Califórnia e a Via Dutra têm vídeo
-acessível sem cadastro; na Califórnia o stream de cada câmera entra e sai do ar,
-então a mesma cidade mistura vídeo e foto. Em Salvador o portal até oferece
+A prioridade do projeto é **vídeo**. A Califórnia, a Via Dutra e Niterói têm
+vídeo acessível sem cadastro; na Califórnia o stream de cada câmera entra e sai do
+ar, então a mesma cidade mistura vídeo e foto. Em Niterói a fonte publica o
+último minuto de cada câmera em um MP4 regravado a cada ~1 min: o mosaico toca
+esse clipe e troca de arquivo quando sai um novo. Em Salvador o portal até oferece
 vídeo, mas ele depende de uma sessão com Cloudflare Turnstile (interação no
 navegador), então o app usa a miniatura pública — que é a mesma imagem exibida
 pelo portal. São Paulo, Madrid, Londres e Salvador só aparecem como foto.
@@ -65,10 +68,13 @@ comercialmente.
 
 ### Se o vídeo não aparecer
 
-Todo o vídeo do app é **H.264 (HLS)** e toca em Chrome e Edge sem extensão.
-Quando um tile fica em `vídeo` sem imagem, a câmera está fora do ar na fonte:
-use **Tentar de novo** ou escolha outra. Na Califórnia, o app cai para a foto da
-mesma câmera quando o stream está indisponível.
+Todo o vídeo do app é **H.264** e toca em Chrome e Edge sem extensão (HLS na
+Califórnia e na Via Dutra; MP4 em Niterói). Quando um tile fica em `vídeo` sem
+imagem, a câmera está fora do ar na fonte: use **Tentar de novo** ou escolha
+outra. Na Califórnia, o app cai para a foto da mesma câmera quando o stream está
+indisponível. Em Niterói o clipe é regravado a cada ~1 min; no intervalo entre
+um clipe e outro o tile mantém a última imagem, e quando a fonte não publica
+vídeo a câmera aparece como `foto`.
 
 ## Estrutura do repositório
 
@@ -105,7 +111,7 @@ Cada cidade é um módulo em `app/providers/` com a interface:
 ```js
 {
   id, label, attribution, creditUrl,
-  kind,             // 'whep', 'hls' ou 'snapshot'
+  kind,             // 'whep', 'hls', 'clip' ou 'snapshot'
   defaultCenter, defaultZoom, defaultRadiusKm, maxRadiusKm,
   imageHeaders,     // opcional: Referer exigido pela fonte de fotos
   hlsHosts,         // opcional: hosts permitidos no proxy de HLS
@@ -117,13 +123,21 @@ Cada cidade é um módulo em `app/providers/` com a interface:
 
 Registre o módulo em `app/providers/index.mjs`. O servidor expõe
 `/api/providers`, `/api/cameras?provider=`, `/api/stream?provider=&id=`,
-`/api/snapshot?provider=&id=&frame=` e `/api/hls?provider=&id=&u=`; a interface
+`/api/snapshot?provider=&id=&frame=`, `/api/clip?provider=&id=` e
+`/api/hls?provider=&id=&u=`; a interface
 se adapta ao `kind` de cada câmera. Com `proxy: true` no `stream()`, a playlist
 e os segmentos passam pelo servidor local (resolve CORS e `Referer`) — é o caso
 da Caltrans. Sem `proxy`, o navegador busca o HLS direto na fonte, o que só
 funciona quando ela libera CORS (CCR RioSP).
 Com `revalidate: true` no `stream()`, o servidor confere com um `HEAD` se a foto
 mudou antes de baixá-la de novo (usa `ETag`/`Last-Modified`).
+
+Um provider com `kind: 'clip'` exibe um MP4 que a fonte regrava no mesmo caminho
+(Niterói). `stream()` devolve `url` (o MP4), `posterUrl` (foto de reserva),
+`refreshMs` e `pollMs`; o navegador toca o arquivo direto da fonte e o servidor
+responde `/api/clip` com a URL atual marcada pelo `Last-Modified`, sem baixar o
+vídeo. Ao terminar um clipe, o tile pergunta de novo e só recarrega quando o
+arquivo mudou.
 
 A Caltrans foge do padrão "um arquivo por cidade": como os distritos usam o
 mesmo formato de JSON e o mesmo host de vídeo, `caltrans.mjs` é uma fábrica e

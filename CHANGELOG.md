@@ -9,6 +9,12 @@ projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- **Niterói (Nittrans)** em **vídeo**: 38 câmeras lidas da camada ArcGIS
+  pública da prefeitura, com o clipe `last_video.mp4` (H.264, sem áudio, ~60 s)
+  regravado a cada ~1 min e a foto `last_frame.jpg` como reserva. O servidor
+  consulta o `Last-Modified` do clipe com um `HEAD` barato e o tile só baixa de
+  novo quando o arquivo muda; o vídeo em si vai direto da fonte para o
+  navegador.
 - **Salvador (Transalvador)** no seletor de cidade, com as oito câmeras do
   portal "Veja ao Vivo". O vídeo do portal fica atrás de uma sessão com
   Cloudflare Turnstile (que exige interação no navegador), então o mosaico usa a
@@ -55,6 +61,9 @@ projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ### Observado
 
+- O painel `appnittrans.niteroi.rj.gov.br` exige reCAPTCHA e login; o app não
+  contorna a proteção — usa apenas a camada ArcGIS pública e os arquivos de
+  mídia públicos (`:8888`), os mesmos exibidos pelo Gêmeo Digital de Niterói.
 - A Transalvador não publica as coordenadas das câmeras na API; a posição de
   cada ponto foi levantada uma vez a partir dos cruzamentos citados pela fonte
   (OpenStreetMap/Overpass) e fica fixa no provider.

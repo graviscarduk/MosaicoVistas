@@ -694,6 +694,38 @@ async function probe(apiId, timeout = 12000) {
     }
   }
 
+  // Clipe de video: o endpoint devolve a URL atual do MP4. Se a camera nao
+  // tiver video, o mosaico cai para a foto — entao a foto tambem vale "ok".
+  if (kind === 'clip') {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeout);
+    try {
+      const r = await fetch(info.url, { signal: ctrl.signal, cache: 'no-store' });
+      if (r.ok) return { state: 'live', kind };
+    } catch {
+      /* tenta a foto */
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const ctrl2 = new AbortController();
+    const timer2 = setTimeout(() => ctrl2.abort(), timeout);
+    try {
+      const qs = new URLSearchParams({
+        provider: providerId,
+        id: apiId,
+        frame: '1',
+        t: String(Date.now()),
+      });
+      const r = await fetch('/api/snapshot?' + qs, { signal: ctrl2.signal, cache: 'no-store' });
+      return { state: r.ok ? 'live' : 'offline', kind: r.ok ? 'snapshot' : kind };
+    } catch {
+      return { state: 'offline', kind };
+    } finally {
+      clearTimeout(timer2);
+    }
+  }
+
   // HLS: a playlist responde e e mesmo uma playlist?
   if (kind === 'hls') {
     const ctrl = new AbortController();

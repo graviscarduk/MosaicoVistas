@@ -44,10 +44,10 @@ Duplo clique em **`Mosaico Vistas (Homolog).vbs`**.
 
 ## Em teste nesta rodada
 
-- Seletor de cidade (Via Dutra, São Paulo, Madrid, Londres, Salvador e cinco
-  distritos da Califórnia). A **Via Dutra é a cidade padrão** do app.
+- Seletor de cidade (Via Dutra, São Paulo, Madrid, Londres, Salvador, Niterói e
+  cinco distritos da Califórnia). A **Via Dutra é a cidade padrão** do app.
 - Camada `app/providers/`: cada cidade informa lista e modo de exibição.
-- Mosaico com tiles de vídeo (HLS) **e** de foto (com atualização automática).
+- Mosaico com tiles de vídeo (HLS e clipe MP4) **e** de foto (com atualização automática).
 - Califórnia: vídeo H.264 por câmera em Sacramento, São Francisco, Los Angeles,
   San Diego e Orange County, com foto de reserva quando o stream cai.
 - Madrid: foto conferida a cada ~25 s; o servidor só baixa de novo quando muda.
@@ -58,6 +58,11 @@ Duplo clique em **`Mosaico Vistas (Homolog).vbs`**.
   não é usado.
 - **Via Dutra / Rio-Santos (CCR RioSP)**: dez câmeras em vídeo HLS (H.264, 480p),
   tocadas direto no navegador — o CloudFront libera CORS e não pede `Referer`.
+- **Niterói (Nittrans)**: 38 câmeras em vídeo, com clipe MP4 de ~60 s renovado a
+  cada ~1 min (a fonte regrava o mesmo arquivo). O servidor confere o
+  `Last-Modified` com `HEAD` e o tile só baixa de novo quando o clipe muda; a
+  foto pública cobre câmera sem vídeo. O painel da Nittrans tem reCAPTCHA e não
+  é acessado — só a camada ArcGIS e a mídia pública (`:8888`).
 - Nomes de câmeras preservam siglas (`KM 230 - São Paulo, SP`).
 - Busca por endereço por país e atribuição visível da fonte.
 - **Rio de Janeiro fora do seletor**: o COR passou a exigir login em dezembro de
@@ -79,7 +84,10 @@ Como testar:
    minuto. Em Salvador o raio padrão é 15 km (as oito câmeras aparecem no raio).
 7. Na Via Dutra, o mosaico abre na Grande São Paulo (raio de 25 km, câmeras dos
    km 210, 225 e 230). Para ver o corredor inteiro, aumente o raio até 320 km.
-8. Abra o app sem `config.json` (`app/config.json` apagado): ele deve abrir na
+8. Em Niterói, o tile mostra `vídeo` e toca o clipe de ~60 s; ao terminar, ele
+   troca sozinho para o clipe novo (sem baixar de novo o mesmo arquivo). Câmera
+   que não publica vídeo aparece como `foto · 1 min`.
+9. Abra o app sem `config.json` (`app/config.json` apagado): ele deve abrir na
    Via Dutra, não no Rio.
 
 Observação: todo o vídeo do app é H.264 e funciona no navegador interno do
